@@ -1,0 +1,449 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>{% block title %}TRASH-In{% endblock %}</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/app.css') }}">
+
+    <link rel="icon" type="image/png"
+          href="{{ url_for('static', filename='images/logo.png') }}">
+
+    {% block head %}{% endblock %}
+</head>
+
+<body class="app-body">
+
+    <div class="app-shell" id="appShell">
+
+        <aside class="sidebar" id="sidebar">
+
+            <a class="brand" href="{{ url_for('dashboard') }}">
+
+                <img class="brand-mark official-logo"
+                     src="{{ url_for('static', filename='images/logo.png') }}"
+                     alt="TRASH-In logo">
+
+                <span class="brand-copy">
+                    <strong>TRASH-In</strong>
+                    <small>Robotic Waste-to-Value Kiosk</small>
+                </span>
+
+            </a>
+
+            <div class="sidebar-label">Workspace</div>
+
+            <nav class="main-nav" aria-label="Main navigation">
+
+                <a class="nav-link {% if request.endpoint == 'dashboard' %}active{% endif %}"
+                   href="{{ url_for('dashboard') }}"
+                   title="Dashboard">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <rect x="3" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="3" width="7" height="7" rx="1.5"/>
+                        <rect x="3" y="14" width="7" height="7" rx="1.5"/>
+                        <rect x="14" y="14" width="7" height="7" rx="1.5"/>
+                    </svg>
+
+                    <span>Dashboard</span>
+
+                </a>
+
+                <a class="nav-link {% if request.endpoint == 'transaction_history' %}active{% endif %}"
+                   href="{{ url_for('transaction_history') }}"
+                   title="Transaction History">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M8 4h11a2 2 0 0 1 2 2v14H8a3 3 0 0 1-3-3V7a3 3 0 0 1 3-3Z"/>
+                        <path d="M5 7a2 2 0 0 1 2-2h1v15H7a2 2 0 0 1-2-2V7Z"/>
+                        <path d="M11 9h7M11 13h7M11 17h4"/>
+                    </svg>
+
+                    <span>Transaction History</span>
+
+                </a>
+
+            </nav>
+
+            <div class="sidebar-bottom">
+
+                <div class="operator-card">
+
+                    <div class="avatar">
+                        {{ operator.username[:1]|upper }}
+                    </div>
+
+                    <div class="operator-copy">
+                        <strong>{{ operator.username }}</strong>
+                        <small>Authorized operator</small>
+                    </div>
+
+                    <button class="icon-button account-trigger"
+                            type="button"
+                            onclick="openModal('accountModal')"
+                            title="Change password"
+                            aria-label="Change password">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <circle cx="12" cy="8" r="3.5"/>
+                            <path d="M5 20c.5-3.5 3.1-5.5 7-5.5s6.5 2 7 5.5"/>
+                            <path d="M19 4v4M17 6h4"/>
+                        </svg>
+
+                    </button>
+
+                </div>
+
+                <form method="POST"
+                      action="{{ url_for('logout') }}"
+                      id="logoutForm">
+
+                    <button class="logout-button"
+                            type="button"
+                            onclick="openModal('logoutModal')">
+
+                        <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d="M10 17l5-5-5-5M15 12H3"/>
+                            <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+                        </svg>
+
+                        <span>Sign out</span>
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        </aside>
+
+        <div class="main-panel">
+
+            <header class="topbar">
+
+                <button class="icon-button menu-toggle"
+                        type="button"
+                        id="menuToggle"
+                        aria-label="Toggle navigation"
+                        aria-expanded="true">
+
+                    <svg viewBox="0 0 24 24" aria-hidden="true">
+                        <path d="M4 6h16M4 12h16M4 18h16"/>
+                    </svg>
+
+                </button>
+
+                <div class="topbar-context">
+
+                    <span class="topbar-eyebrow">
+                        TRASH-In Management
+                    </span>
+
+                    <strong>
+                        {% block page_heading %}
+                            Workspace
+                        {% endblock %}
+                    </strong>
+
+                </div>
+
+                <div class="topbar-right">
+
+                    <span class="system-indicator">
+                        <i></i> Local system
+                    </span>
+
+                    <span class="topbar-avatar">
+                        {{ operator.username[:1]|upper }}
+                    </span>
+
+                </div>
+
+            </header>
+
+            <main class="page-content">
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+
+                    {% set page_messages = messages
+                        | rejectattr(0, 'equalto', 'rate-success')
+                        | rejectattr(0, 'equalto', 'rate-danger')
+                        | rejectattr(0, 'equalto', 'rate-warning')
+                        | list %}
+
+                    {% if page_messages %}
+
+                        <div class="flash-stack">
+
+                            {% for category, message in page_messages %}
+
+                                <div class="flash-message {{ category }}">
+                                    {{ message }}
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                {% endwith %}
+
+                {% block content %}{% endblock %}
+
+            </main>
+
+            <footer class="app-footer">
+
+                TRASH-In <span>•</span>
+                Waste Sorting &amp; Estimated Monetary Value
+
+            </footer>
+
+        </div>
+
+    </div>
+
+
+    <!-- LOGOUT CONFIRMATION -->
+
+    <div class="modal-backdrop"
+         id="logoutModal"
+         aria-hidden="true">
+
+        <section class="dialog-card logout-dialog"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="logoutTitle"
+                 aria-describedby="logoutDescription">
+
+            <button type="button"
+                    class="dialog-close"
+                    onclick="closeModal('logoutModal')"
+                    aria-label="Close dialog">×</button>
+
+            <div class="logout-dialog-icon" aria-hidden="true">
+
+                <svg viewBox="0 0 24 24">
+                    <path d="M10 17l5-5-5-5M15 12H3"/>
+                    <path d="M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"/>
+                </svg>
+
+            </div>
+
+            <span class="eyebrow logout-eyebrow">
+                END OPERATOR SESSION
+            </span>
+
+            <h2 id="logoutTitle">
+                Sign out of TRASH-In?
+            </h2>
+
+            <p id="logoutDescription">
+                You’ll need to sign in again to access the
+                kiosk dashboard and transaction records.
+            </p>
+
+            <div class="dialog-actions">
+
+                <button type="button"
+                        class="button button-secondary"
+                        onclick="closeModal('logoutModal')">
+
+                    Stay signed in
+
+                </button>
+
+                <button type="button"
+                        class="button button-danger"
+                        onclick="document.getElementById('logoutForm').submit()">
+
+                    Sign out
+
+                </button>
+
+            </div>
+
+        </section>
+
+    </div>
+
+
+    <!-- CHANGE PASSWORD MODAL -->
+
+    <div class="modal-backdrop"
+         id="accountModal"
+         aria-hidden="true">
+
+        <section class="dialog-card account-dialog"
+                 role="dialog"
+                 aria-modal="true"
+                 aria-labelledby="accountTitle">
+
+            <button type="button"
+                    class="dialog-close"
+                    onclick="closeModal('accountModal')"
+                    aria-label="Close">×</button>
+
+            <div class="dialog-icon">⌑</div>
+
+            <h2 id="accountTitle">Change password</h2>
+
+            <p class="dialog-description">
+                Update the password for your authorized operator account.
+            </p>
+
+            <form method="POST"
+                  action="{{ url_for('change_password') }}"
+                  class="stack-form">
+
+                <label>
+
+                    Current password
+
+                    <div class="password-field">
+
+                        <input type="password"
+                               name="current_password"
+                               required
+                               autocomplete="current-password">
+
+                        <button type="button"
+                                class="password-toggle"
+                                onclick="togglePassword(this)"
+                                aria-label="Show password">
+
+                            <svg class="eye-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </label>
+
+                <label>
+
+                    New password
+
+                    <div class="password-field">
+
+                        <input type="password"
+                               name="new_password"
+                               minlength="8"
+                               required
+                               autocomplete="new-password">
+
+                        <button type="button"
+                                class="password-toggle"
+                                onclick="togglePassword(this)"
+                                aria-label="Show password">
+
+                            <svg class="eye-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </label>
+
+                <label>
+
+                    Confirm new password
+
+                    <div class="password-field">
+
+                        <input type="password"
+                               name="confirm_password"
+                               minlength="8"
+                               required
+                               autocomplete="new-password">
+
+                        <button type="button"
+                                class="password-toggle"
+                                onclick="togglePassword(this)"
+                                aria-label="Show password">
+
+                            <svg class="eye-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+                                <circle cx="12" cy="12" r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                </label>
+
+                <p class="form-hint">
+                    Use at least 8 characters.
+                    Your new password must match the confirmation.
+                </p>
+
+                <div class="dialog-actions">
+
+                    <button type="button"
+                            class="button button-secondary"
+                            onclick="closeModal('accountModal')">
+
+                        Cancel
+
+                    </button>
+
+                    <button type="submit"
+                            class="button button-primary">
+
+                        Save new password
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </div>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+    {% block scripts %}{% endblock %}
+
+</body>
+</html>

@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}Transaction History | TRASH-In{% endblock %}
+{% block page_heading %}Transaction history{% endblock %}
+{% block content %}
+<section class="page-intro">
+    <div>
+        <span class="eyebrow">RECORDS</span>
+        <h1>Transaction history</h1>
+        <p>Search, filter, and review recorded waste deposits.</p>
+    </div>
+    <div class="record-total">
+        <span>Total Records:</span>
+        <strong>{{ pagination.total }}</strong>
+    </div>
+</section>
+
+<section class="content-card">
+    <div class="section-header">
+        <div>
+            <h2>All transactions</h2>
+            <p>Records are shown from newest to oldest.</p>
+        </div>
+    </div>
+    <form method="GET" action="{{ url_for('transaction_history') }}" class="filter-toolbar">
+        <div class="search-box">
+            <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8"/><path d="m16 16 5 5"/></svg>
+            <input type="search" name="search" placeholder="Search transaction ID or category" value="{{ search_query }}">
+        </div>
+        <select name="category" aria-label="Filter by category">
+            <option value="">All categories</option>
+            {% for category in categories %}
+                <option value="{{ category.category_key }}" {% if selected_category == category.category_key %}selected{% endif %}>{{ category.category_name }}</option>
+            {% endfor %}
+        </select>
+        <button class="button button-primary" type="submit">Apply filters</button>
+        <a class="button button-secondary" href="{{ url_for('transaction_history') }}">Clear</a>
+    </form>
+
+    <div class="table-wrap">
+        <table class="data-table history-table">
+            <thead><tr><th>Transaction ID</th><th>Waste category</th><th>Quantity</th><th>Estimated monetary value</th><th>Date completed</th><th>Sync status</th></tr></thead>
+            <tbody>
+            {% for transaction in transactions %}
+                <tr>
+                    <td><span class="transaction-number">#{{ transaction.transaction_id }}</span></td>
+                    <td><span class="category-cell">{{ transaction.category_name }}</span></td>
+                    <td>{{ transaction.quantity }}</td>
+                    <td>{% if transaction.estimated_value == "Not applicable" %}<span class="muted-text">Not applicable</span>{% else %}<strong class="value-text">{{ transaction.estimated_value }}</strong>{% endif %}</td>
+                    <td class="date-cell">{{ transaction.completed_at }}</td>
+                    <td><span class="status-pill {% if transaction.sync_status|lower in ['synced', 'uploaded'] %}status-success{% else %}status-pending{% endif %}">{{ transaction.sync_status }}</span></td>
+                </tr>
+            {% else %}
+                <tr><td colspan="6">
+                    <div class="empty-state">
+                        <span class="empty-icon">⌕</span>
+                        <strong>No matching transactions</strong>
+                        <p>There are no records matching your search or selected category.</p>
+                        <a href="{{ url_for('transaction_history') }}">Clear filters</a>
+                    </div>
+                </td></tr>
+            {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="pagination-bar">
+        <span>Showing {{ transactions|length }} of {{ pagination.total }} record(s) · Page {{ pagination.page }} of {{ pagination.pages if pagination.pages else 1 }}</span>
+        <div class="pagination-actions">
+            {% if pagination.has_prev %}
+                <a class="button button-secondary button-small" href="{{ url_for('transaction_history', page=pagination.prev_num, search=search_query, category=selected_category) }}">← Previous</a>
+            {% else %}
+                <span class="button button-secondary button-small is-disabled">← Previous</span>
+            {% endif %}
+            {% if pagination.has_next %}
+                <a class="button button-secondary button-small" href="{{ url_for('transaction_history', page=pagination.next_num, search=search_query, category=selected_category) }}">Next →</a>
+            {% else %}
+                <span class="button button-secondary button-small is-disabled">Next →</span>
+            {% endif %}
+        </div>
+    </div>
+</section>
+{% endblock %}

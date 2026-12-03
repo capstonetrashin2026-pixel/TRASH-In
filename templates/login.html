@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>Sign in | TRASH-In</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/app.css') }}">
+
+    <link rel="icon"
+          type="image/png"
+          href="{{ url_for('static', filename='images/logo.png') }}">
+</head>
+
+<body class="login-body">
+
+    <main class="login-layout">
+
+        <section class="login-brand-panel">
+
+            <div class="login-brand">
+
+                <img class="login-brand-mark official-logo"
+                     src="{{ url_for('static', filename='images/logo.png') }}"
+                     alt="TRASH-In logo">
+
+                <div>
+                    <strong>TRASH-In</strong>
+                    <small>Robotic Waste-to-Value Kiosk</small>
+                </div>
+
+            </div>
+
+            <div class="login-message">
+
+                <span class="eyebrow light-eyebrow">
+                    SMARTER WASTE MANAGEMENT
+                </span>
+
+                <h1>
+                    Turn waste into<br>
+                    <em>measurable value.</em>
+                </h1>
+
+                <p>
+                    Monitor recyclable collections,
+                    review transaction records, and
+                    manage junkshop reference rates
+                    in one place.
+                </p>
+
+            </div>
+
+            <div class="login-panel-footer">
+
+                A smarter way to sort waste and
+                estimate the monetary value of
+                recyclable deposits.
+
+            </div>
+
+            <div class="decor-circle decor-one"></div>
+            <div class="decor-circle decor-two"></div>
+
+        </section>
+
+
+        <section class="login-form-panel">
+
+            <div class="login-form-wrap">
+
+                <span class="eyebrow">
+                    AUTHORIZED OPERATOR
+                </span>
+
+                <h2>Welcome back</h2>
+
+                <p class="login-subtitle">
+                    Sign in to access your kiosk dashboard.
+                </p>
+
+                {% with messages = get_flashed_messages(with_categories=true) %}
+
+                    {% if messages %}
+
+                        <div class="flash-stack">
+
+                            {% for category, message in messages %}
+
+                                <div class="flash-message {{ category }}">
+                                    {{ message }}
+                                </div>
+
+                            {% endfor %}
+
+                        </div>
+
+                    {% endif %}
+
+                {% endwith %}
+
+
+                <form method="POST"
+                      action="{{ url_for('login') }}"
+                      class="login-form">
+
+                    <label for="username">
+                        Username
+                    </label>
+
+                    <input id="username"
+                           type="text"
+                           name="username"
+                           placeholder="Enter your username"
+                           autocomplete="username"
+                           required
+                           autofocus>
+
+
+                    <label for="password">
+                        Password
+                    </label>
+
+                    <div class="password-field login-password-field">
+
+                        <input id="password"
+                               type="password"
+                               name="password"
+                               placeholder="Enter your password"
+                               autocomplete="current-password"
+                               required>
+
+                        <button type="button"
+                                class="password-toggle"
+                                onclick="togglePassword(this)"
+                                aria-label="Show password">
+
+                            <svg class="eye-icon"
+                                 viewBox="0 0 24 24"
+                                 fill="none"
+                                 stroke="currentColor"
+                                 stroke-width="1.8"
+                                 stroke-linecap="round"
+                                 stroke-linejoin="round"
+                                 aria-hidden="true">
+
+                                <path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/>
+
+                                <circle cx="12"
+                                        cy="12"
+                                        r="3"/>
+
+                            </svg>
+
+                        </button>
+
+                    </div>
+
+                    <button class="button button-primary login-submit"
+                            type="submit">
+
+                        Sign in <span>→</span>
+
+                    </button>
+
+                </form>
+
+                <div class="login-security">
+
+                    <span>▣</span>
+
+                    Authorized access only.
+                    Please keep your credentials secure.
+
+                </div>
+
+            </div>
+
+            <footer class="login-copyright">
+
+                TRASH-In · Waste-to-Value Management
+
+            </footer>
+
+        </section>
+
+    </main>
+
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+
+</body>
+</html>

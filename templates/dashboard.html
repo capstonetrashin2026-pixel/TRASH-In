@@ -1,0 +1,585 @@
+{% extends "base.html" %}
+
+{% block title %}Dashboard | TRASH-In{% endblock %}
+
+{% block page_heading %}Dashboard{% endblock %}
+
+{% block content %}
+
+
+<!-- PAGE INTRODUCTION -->
+
+<section class="page-intro">
+
+    <div>
+
+        <span class="eyebrow">
+            KIOSK OVERVIEW
+        </span>
+
+        <h1>Dashboard</h1>
+
+        <p>
+            A clear summary of recorded waste deposits
+            and the estimated monetary value of recyclables.
+        </p>
+
+    </div>
+
+    <button type="button"
+            class="button button-primary"
+            onclick="openModal('rateModal')">
+
+        <span class="button-symbol">₱</span>
+
+        Manage junkshop rates
+
+    </button>
+
+</section>
+
+
+<!-- DASHBOARD METRIC CARDS -->
+
+<section class="metric-grid">
+
+    <!-- TOTAL TRANSACTIONS -->
+
+    <article class="metric-card">
+
+        <div class="metric-top">
+
+            <span>Total transactions</span>
+
+            <span class="metric-icon green">▤</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            {{ total_transactions }}
+
+        </strong>
+
+        <small>Recorded waste deposits</small>
+
+    </article>
+
+
+    <!-- ESTIMATED MONETARY VALUE -->
+
+    <article class="metric-card metric-highlight">
+
+        <div class="metric-top">
+
+            <span>Estimated monetary value</span>
+
+            <span class="metric-icon mint">₱</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            ₱{{ "{:,.2f}".format(total_estimated_value) }}
+
+        </strong>
+
+        <small>Based on applied junkshop rates</small>
+
+    </article>
+
+
+    <!-- PLASTIC BOTTLE WEIGHT -->
+
+    <article class="metric-card">
+
+        <div class="metric-top">
+
+            <span>Approx. plastic bottle weight</span>
+
+            <span class="metric-icon blue">♧</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            {{ "%.3f"|format(plastic_weight) }}
+
+            <em>kg</em>
+
+        </strong>
+
+        <small>Approximate measured weight</small>
+
+    </article>
+
+
+    <!-- TIN CAN WEIGHT -->
+
+    <article class="metric-card">
+
+        <div class="metric-top">
+
+            <span>Approx. tin can weight</span>
+
+            <span class="metric-icon amber">▱</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            {{ "%.3f"|format(tin_can_weight) }}
+
+            <em>kg</em>
+
+        </strong>
+
+        <small>Approximate measured weight</small>
+
+    </article>
+
+
+    <!-- GLASS BOTTLE COUNT -->
+
+    <article class="metric-card">
+
+        <div class="metric-top">
+
+            <span>Glass bottle count</span>
+
+            <span class="metric-icon violet">♧</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            {{ glass_bottle_count }}
+
+        </strong>
+
+        <small>Processed pieces</small>
+
+    </article>
+
+
+    <!-- BIODEGRADABLE WASTE -->
+
+    <article class="metric-card">
+
+        <div class="metric-top">
+
+            <span>Biodegradable waste</span>
+
+            <span class="metric-icon green">♻</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            {{ biodegradable_count }}
+
+        </strong>
+
+        <small>Recorded items</small>
+
+    </article>
+
+
+    <!-- RESIDUAL WASTE -->
+
+    <article class="metric-card">
+
+        <div class="metric-top">
+
+            <span>Residual waste</span>
+
+            <span class="metric-icon gray">▦</span>
+
+        </div>
+
+        <strong class="metric-value">
+
+            {{ residual_count }}
+
+        </strong>
+
+        <small>Recorded items</small>
+
+    </article>
+
+</section>
+
+
+<!-- MEASUREMENT AND VALUATION DISCLAIMER -->
+
+<div class="info-note" style="margin: 0 0 24px;">
+
+    <strong>Measurement and valuation note:</strong>
+
+    Weight measurements are subject to calibration accuracy,
+    mechanical conditions, and measurement variability.
+    Monetary values are estimates based on the configured
+    junkshop rates.
+
+</div>
+
+
+<!-- RECENT TRANSACTIONS -->
+
+<section class="content-card">
+
+    <div class="section-header">
+
+        <div>
+
+            <span class="eyebrow">
+                LATEST RECORDS
+            </span>
+
+            <h2>Recent transactions</h2>
+
+            <p>Your latest recorded waste deposits.</p>
+
+        </div>
+
+        <a class="text-link"
+           href="{{ url_for('transaction_history') }}">
+
+            View all transactions <span>→</span>
+
+        </a>
+
+    </div>
+
+
+    <div class="table-wrap">
+
+        <table class="data-table">
+
+            <thead>
+
+                <tr>
+
+                    <th>Transaction</th>
+
+                    <th>Waste category</th>
+
+                    <th>Quantity</th>
+
+                    <th>Estimated monetary value</th>
+
+                    <th>Date completed</th>
+
+                </tr>
+
+            </thead>
+
+            <tbody>
+
+                {% for transaction in recent_transactions %}
+
+                    <tr>
+
+                        <td>
+
+                            <span class="transaction-number">
+
+                                #{{ transaction.transaction_id }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            <span class="category-cell">
+
+                                {{ transaction.category_name }}
+
+                            </span>
+
+                        </td>
+
+                        <td>
+
+                            {{ transaction.quantity }}
+
+                        </td>
+
+                        <td>
+
+                            {% if transaction.estimated_value == "Not applicable" %}
+
+                                <span class="muted-text">
+
+                                    Not applicable
+
+                                </span>
+
+                            {% else %}
+
+                                <strong class="value-text">
+
+                                    {{ transaction.estimated_value }}
+
+                                </strong>
+
+                            {% endif %}
+
+                        </td>
+
+                        <td class="date-cell">
+
+                            {{ transaction.completed_at }}
+
+                        </td>
+
+                    </tr>
+
+                {% else %}
+
+                    <tr>
+
+                        <td colspan="5">
+
+                            <div class="empty-state">
+
+                                <span class="empty-icon">▤</span>
+
+                                <strong>No transactions yet</strong>
+
+                                <p>
+                                    Completed kiosk deposits
+                                    will appear here.
+                                </p>
+
+                                <a href="{{ url_for('transaction_history') }}">
+
+                                    Open transaction history
+
+                                </a>
+
+                            </div>
+
+                        </td>
+
+                    </tr>
+
+                {% endfor %}
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+<!-- JUNKSHOP RATE MANAGEMENT MODAL -->
+
+<div class="modal-backdrop {% if open_rates %}is-open{% endif %}"
+     id="rateModal"
+     aria-hidden="true">
+
+    <section class="dialog-card rate-dialog"
+             role="dialog"
+             aria-modal="true"
+             aria-labelledby="rateTitle">
+
+        <button type="button"
+                class="dialog-close"
+                onclick="closeModal('rateModal')"
+                aria-label="Close">
+
+            ×
+
+        </button>
+
+        <span class="eyebrow">
+
+            VALUATION SETTINGS
+
+        </span>
+
+        <h2 id="rateTitle">
+
+            Junkshop rate management
+
+        </h2>
+
+        <p class="dialog-description">
+
+            Update the reference prices used to estimate
+            the value of recyclable deposits.
+            Previous rates remain in the database for
+            historical transactions.
+
+        </p>
+
+
+        {% with rate_messages = get_flashed_messages(
+            with_categories=true,
+            category_filter=[
+                'rate-success',
+                'rate-danger',
+                'rate-warning'
+            ]
+        ) %}
+
+            {% if rate_messages %}
+
+                <div class="flash-stack rate-feedback-stack"
+                     role="status">
+
+                    {% for category, message in rate_messages %}
+
+                        <div class="flash-message {{ category }}">
+
+                            {{ message }}
+
+                        </div>
+
+                    {% endfor %}
+
+                </div>
+
+            {% endif %}
+
+        {% endwith %}
+
+
+        {% for key, title, unit, label in [
+
+            (
+                'plastic_bottle',
+                'Plastic bottle',
+                'kg',
+                'New rate per kilogram'
+            ),
+
+            (
+                'tin_can',
+                'Tin can',
+                'kg',
+                'New rate per kilogram'
+            ),
+
+            (
+                'glass_bottle',
+                'Glass bottle',
+                'piece',
+                'New rate per bottle'
+            )
+
+        ] %}
+
+            <div class="rate-edit-card">
+
+                <div class="rate-edit-heading">
+
+                    <strong>{{ title }}</strong>
+
+                    <span>
+
+                        Current:
+
+                        {% if current_rates.get(key) %}
+
+                            ₱{{ "%.2f"|format(
+                                current_rates[key]['rate_amount']
+                            ) }}
+
+                            / {{ unit }}
+
+                        {% else %}
+
+                            Not set
+
+                        {% endif %}
+
+                    </span>
+
+                </div>
+
+
+                <form method="POST"
+                      action="{{ url_for('update_junkshop_rate') }}"
+                      class="rate-inline-form">
+
+                    <input type="hidden"
+                           name="category_key"
+                           value="{{ key }}">
+
+                    <label class="sr-only"
+                           for="rate-{{ key }}">
+
+                        {{ label }}
+
+                    </label>
+
+                    <div class="rate-input-wrap">
+
+                        <span>₱</span>
+
+                        <input id="rate-{{ key }}"
+                               type="number"
+                               name="rate_amount"
+                               min="0.01"
+                               step="0.01"
+                               placeholder="Enter new rate"
+                               required>
+
+                        <small>/ {{ unit }}</small>
+
+                    </div>
+
+                    <button class="button button-primary"
+                            type="submit">
+
+                        Update rate
+
+                    </button>
+
+                </form>
+
+            </div>
+
+        {% endfor %}
+
+
+        <div class="info-note">
+
+            Plastic bottles and tin cans are valued
+            per kilogram.
+
+            Glass bottles are valued per piece.
+
+            Biodegradable and residual waste have
+            no estimated monetary value.
+
+        </div>
+
+    </section>
+
+</div>
+
+{% endblock %}
+
+
+{% block scripts %}
+
+<script>
+
+    {% if open_rates %}
+
+        document.addEventListener(
+            "DOMContentLoaded",
+            () => openModal("rateModal")
+        );
+
+    {% endif %}
+
+</script>
+
+{% endblock %}
