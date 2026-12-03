@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+
+    <meta name="viewport"
+          content="width=device-width, initial-scale=1.0">
+
+    <title>TRASH-In | Waste Disposal</title>
+
+    <link rel="stylesheet"
+          href="{{ url_for('static', filename='css/kiosk.css') }}">
+
+    <link rel="icon"
+          type="image/png"
+          href="{{ url_for('static', filename='images/logo.png') }}">
+</head>
+
+<body>
+
+<main class="kiosk">
+
+    <!-- HEADER -->
+
+    <header class="header">
+
+        <div class="brand">
+
+            <img
+                src="{{ url_for('static', filename='images/logo.png') }}"
+                alt="TRASH-In logo"
+                class="logo"
+            >
+
+            <div>
+                <h1>TRASH-In</h1>
+                <p>Robotic Waste-to-Value Kiosk</p>
+            </div>
+
+        </div>
+
+        <div class="status-badge neutral" id="statusBadge">
+
+            <span class="status-dot"></span>
+
+            <span id="statusLabel">STARTING</span>
+
+        </div>
+
+    </header>
+
+
+    <!-- MAIN DISPOSER FEEDBACK -->
+
+    <section class="feedback-card neutral"
+             id="feedbackCard">
+
+        <div class="feedback-icon"
+             id="feedbackIcon">...</div>
+
+        <p class="eyebrow" id="eyebrow">
+            SYSTEM INITIALIZATION
+        </p>
+
+        <h2 id="feedbackTitle">
+            Starting TRASH-In
+        </h2>
+
+        <p id="feedbackDescription">
+            Please wait while the system initializes.
+        </p>
+
+        <div
+            class="category-label"
+            id="categoryLabel"
+            hidden
+        ></div>
+
+        <div class="loader" id="loader" hidden>
+            <span></span>
+        </div>
+
+        <p class="instruction" id="instruction">
+            Please do not place waste on the tray yet.
+        </p>
+
+    </section>
+
+
+    <!-- ACCEPTED CATEGORIES -->
+
+    <section class="accepted-section">
+
+        <p class="section-title">
+            ACCEPTED WASTE CATEGORIES
+        </p>
+
+        <div class="categories">
+
+            <div class="category">
+                <span>♻</span>
+                Plastic Bottle
+            </div>
+
+            <div class="category">
+                <span>♻</span>
+                Glass Bottle
+            </div>
+
+            <div class="category">
+                <span>♻</span>
+                Tin Can
+            </div>
+
+            <div class="category">
+                <span>♻</span>
+                Biodegradable
+            </div>
+
+            <div class="category">
+                <span>♻</span>
+                Residual Waste
+            </div>
+
+        </div>
+
+    </section>
+
+
+    <footer>
+
+        Dispose responsibly.
+        Place only one waste item at a time.
+
+    </footer>
+
+</main>
+
+
+<script>
+
+    // ==========================================
+    // KIOSK FEEDBACK STATES
+    // ==========================================
+
+    const states = {
+        awaiting_removal: {
+    label: "REMOVE ITEM",
+    icon: "↗",
+    eyebrow: "TRAY CLEARANCE",
+    title: "Please remove your waste",
+    description:
+        "Your item has been processed successfully.",
+    instruction:
+        "Remove the item to prepare the kiosk for the next one.",
+    theme: "amber",
+    loading: false
+},
+        starting: {
+            label: "STARTING",
+            icon: "...",
+            eyebrow: "SYSTEM INITIALIZATION",
+            title: "Starting TRASH-In",
+            description:
+                "Please wait while the system initializes.",
+            instruction:
+                "Do not place waste on the tray yet.",
+            theme: "neutral",
+            loading: true,
+            showCategory: false
+        },
+
+        ready: {
+            label: "READY",
+            icon: "♻",
+            eyebrow: "READY FOR DISPOSAL",
+            title: "Place your waste here",
+            description:
+                "Gently place one waste item on the tray.",
+            instruction:
+                "Make sure bottles and cans are empty.",
+            theme: "green",
+            loading: false,
+            showCategory: false
+        },
+
+        detecting: {
+            label: "DETECTED",
+            icon: "◎",
+            eyebrow: "WASTE DETECTED",
+            title: "Waste detected",
+            description:
+                "Preparing to capture your waste item.",
+            instruction:
+                "Keep your hands away from the mechanism.",
+            theme: "blue",
+            loading: true,
+            showCategory: false
+        },
+
+        classifying: {
+            label: "PROCESSING",
+            icon: "◎",
+            eyebrow: "WASTE CLASSIFICATION",
+            title: "Identifying your waste",
+            description:
+                "The system is analyzing your item.",
+            instruction:
+                "Please do not place another item.",
+            theme: "blue",
+            loading: true,
+            showCategory: false
+        },
+
+        retrying: {
+            label: "RECHECKING",
+            icon: "↻",
+            eyebrow: "AUTOMATIC RECAPTURE",
+            title: "Rechecking your waste",
+            description:
+                "The system is capturing another image.",
+            instruction:
+                "Please keep your item on the tray.",
+            theme: "amber",
+            loading: true,
+            showCategory: false
+        },
+
+        identified: {
+            label: "IDENTIFIED",
+            icon: "✓",
+            eyebrow: "CLASSIFICATION COMPLETE",
+            title: "Waste identified",
+            description:
+                "Your item has been successfully classified.",
+            instruction:
+                "Please wait while the system sorts your waste.",
+            theme: "green",
+            loading: false,
+            showCategory: true
+        },
+
+        sorting: {
+            label: "SORTING",
+            icon: "↻",
+            eyebrow: "AUTOMATED SORTING",
+            title: "Sorting your waste",
+            description:
+                "Directing your item to its assigned compartment.",
+            instruction:
+                "Keep your hands away from the sorting mechanism.",
+            theme: "blue",
+            loading: true,
+            showCategory: true
+        },
+
+        recording: {
+            label: "PROCESSING",
+            icon: "...",
+            eyebrow: "FINALIZING DISPOSAL",
+            title: "Completing your disposal",
+            description:
+                "Please wait while the system records your transaction.",
+            instruction:
+                "Do not place another waste item yet.",
+            theme: "blue",
+            loading: true,
+            showCategory: true
+        },
+
+        completed: {
+            label: "COMPLETED",
+            icon: "✓",
+            eyebrow: "DISPOSAL COMPLETE",
+            title: "Thank you!",
+            description:
+                "Your waste processing cycle is complete.",
+            instruction:
+                "Please wait for the kiosk to prepare for the next item.",
+            theme: "green",
+            loading: false,
+            showCategory: true
+        },
+
+        awaiting_removal: {
+            label: "PLEASE WAIT",
+            icon: "↻",
+            eyebrow: "TRAY CLEARANCE",
+            title: "Preparing for the next item",
+            description:
+                "The system is checking the disposal tray.",
+            instruction:
+                "Keep your hands clear of the mechanism. If waste remains, ask the authorized operator for assistance.",
+            theme: "blue",
+            loading: true,
+            showCategory: false
+        },
+
+        unsupported: {
+            label: "NOT ACCEPTED",
+            icon: "!",
+            eyebrow: "UNSUPPORTED WASTE",
+            title: "Item not accepted",
+            description:
+                "This item is not supported by TRASH-In.",
+            instruction:
+                "Remove the rejected item only when the tray is stationary. Ask the authorized operator if assistance is needed.",
+            theme: "red",
+            loading: false,
+            showCategory: false
+        },
+
+        uncertain: {
+            label: "TRY AGAIN",
+            icon: "?",
+            eyebrow: "CLASSIFICATION UNCERTAIN",
+            title: "Unable to identify waste",
+            description:
+                "The system could not confidently identify your item.",
+            instruction:
+                "Remove the item when the tray is stationary. Wait for Ready before trying again.",
+            theme: "amber",
+            loading: false,
+            showCategory: false
+        },
+
+        fault: {
+            label: "UNAVAILABLE",
+            icon: "!",
+            eyebrow: "SYSTEM UNAVAILABLE",
+            title: "Temporarily unavailable",
+            description:
+                "The kiosk is currently unable to process waste.",
+            instruction:
+                "Do not place waste on the tray. Please notify the authorized operator.",
+            theme: "red",
+            loading: false,
+            showCategory: false
+        }
+
+    };
+
+
+    // ==========================================
+    // INTERFACE ELEMENTS
+    // ==========================================
+
+    const statusBadge =
+        document.getElementById("statusBadge");
+
+    const statusLabel =
+        document.getElementById("statusLabel");
+
+    const feedbackCard =
+        document.getElementById("feedbackCard");
+
+    const feedbackIcon =
+        document.getElementById("feedbackIcon");
+
+    const eyebrow =
+        document.getElementById("eyebrow");
+
+    const feedbackTitle =
+        document.getElementById("feedbackTitle");
+
+    const feedbackDescription =
+        document.getElementById("feedbackDescription");
+
+    const categoryLabel =
+        document.getElementById("categoryLabel");
+
+    const instruction =
+        document.getElementById("instruction");
+
+    const loader =
+        document.getElementById("loader");
+
+
+    // ==========================================
+    // RENDER CURRENT SYSTEM STATE
+    // ==========================================
+
+    function renderState(data) {
+
+        const state = Object.prototype.hasOwnProperty.call(
+            states,
+            data.state
+        ) ? states[data.state] : states.fault;
+
+        statusBadge.className =
+            "status-badge " + state.theme;
+
+        feedbackCard.className =
+            "feedback-card " + state.theme;
+
+        statusLabel.textContent = state.label;
+
+        feedbackIcon.textContent = state.icon;
+
+        eyebrow.textContent = state.eyebrow;
+
+        feedbackTitle.textContent = state.title;
+
+        feedbackDescription.textContent =
+            state.description;
+
+        instruction.textContent =
+            state.instruction;
+
+        loader.hidden = !state.loading;
+
+        if (state.showCategory && data.category) {
+
+            categoryLabel.textContent = data.category;
+
+            categoryLabel.hidden = false;
+
+        } else {
+
+            categoryLabel.textContent = "";
+
+            categoryLabel.hidden = true;
+
+        }
+
+    }
+
+
+    // ==========================================
+    // AUTOMATIC BACKEND STATUS POLLING
+    // ==========================================
+
+    async function refreshStatus() {
+
+        try {
+
+            const response = await fetch(
+                "/api/status",
+                {
+                    cache: "no-store",
+                    signal: AbortSignal.timeout(3000)
+                }
+            );
+
+            if (!response.ok) {
+
+                throw new Error(
+                    "Unable to retrieve kiosk status."
+                );
+
+            }
+
+            const data = await response.json();
+
+            renderState(data);
+
+        } catch (error) {
+
+            renderState({
+                state: "fault",
+                category: null
+            });
+
+        } finally {
+
+            setTimeout(refreshStatus, 500);
+
+        }
+
+    }
+
+
+    // ==========================================
+    // INITIALIZE INTERFACE
+    // ==========================================
+
+    refreshStatus();
+
+</script>
+
+</body>
+</html>

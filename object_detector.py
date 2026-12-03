@@ -1,4 +1,3 @@
-
 import time
 import cv2
 import numpy as np
@@ -39,6 +38,11 @@ BACKGROUND_DELAY = 0.08
 
 # Reduce minor texture and positional differences.
 BLUR_SIZE = 21
+
+# After a successful sort the tray has already been dumped, so
+# do not wait forever for "removal". If the camera still sees a
+# difference after this many seconds, re-learn the empty tray.
+POST_SORT_CLEAR_TIMEOUT = 8
 
 
 class TrayObjectDetector:
@@ -249,6 +253,20 @@ class TrayObjectDetector:
             self.capture_frame()
         )
 
+        # Compensate for global brightness drift (camera
+        # auto-exposure / room lighting) so it is not mistaken
+        # for an object.
+        brightness_shift = (
+            float(self.background.mean())
+            - float(frame.mean())
+        )
+
+        frame = np.clip(
+            frame.astype(np.float32) + brightness_shift,
+            0,
+            255
+        ).astype(np.uint8)
+
         difference = cv2.absdiff(
             self.background,
             frame
@@ -365,8 +383,12 @@ class TrayObjectDetector:
     # WAIT FOR WASTE REMOVAL
     # ======================================
 
-    def wait_until_removed(self):
+    def wait_until_removed(self, timeout=None):
 
+        # timeout=None: wait indefinitely (user must remove item).
+        # timeout=N: after N seconds, assume the tray is empty
+        # (item was dumped by the sorter) and recalibrate.
+        started = time.monotonic()
         consecutive_empty = 0
         checked_frames = 0
 
@@ -413,6 +435,21 @@ class TrayObjectDetector:
 
                 print(
                     "\nPreparing next detection cycle..."
+                )
+
+                self.initialize_background()
+
+                print("\nNEXT CYCLE READY.")
+
+                return True
+
+            if (
+                timeout is not None
+                and time.monotonic() - started >= timeout
+            ):
+                print(
+                    "\nTray still differs from background "
+                    f"after {timeout}s; recalibrating."
                 )
 
                 self.initialize_background()

@@ -1,4 +1,3 @@
-
 import time
 import uuid
 import traceback
@@ -25,6 +24,7 @@ CONFIDENCE_THRESHOLD = 0.80
 MAX_CAPTURE_ATTEMPTS = 3
 
 COMPLETION_DISPLAY_SECONDS = 2
+POST_SORT_CLEAR_TIMEOUT = 8
 CALCULATE_ESTIMATED_VALUE = True
 
 CATEGORY_KEYS = {
@@ -242,15 +242,23 @@ class WasteController:
     # SAFE TRAY REMOVAL
     # =================================================
 
-    def _wait_for_removal_safely(self):
+    def _wait_for_removal_safely(self, after_sort=False):
 
         while True:
 
             try:
 
-                update_state("awaiting_removal")
+                if not after_sort:
+                    update_state("awaiting_removal")
 
-                self.detector.wait_until_removed()
+                # After a completed sort the item is already in
+                # a bin: never wait forever, recalibrate instead.
+                self.detector.wait_until_removed(
+                    timeout=(
+                        POST_SORT_CLEAR_TIMEOUT
+                        if after_sort else None
+                    )
+                )
 
                 print(
                     "Tray clearance confirmed."
@@ -615,10 +623,10 @@ class WasteController:
             time.sleep(COMPLETION_DISPLAY_SECONDS)
 
             # -----------------------------------------
-            # 11. WAIT FOR REMOVAL
+            # 11. CONFIRM TRAY IS CLEAR (item already sorted)
             # -----------------------------------------
 
-            self._wait_for_removal_safely()
+            self._wait_for_removal_safely(after_sort=True)
 
         except KeyboardInterrupt:
 

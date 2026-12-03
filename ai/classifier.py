@@ -19,7 +19,7 @@ MODEL_CONFIG_PATH = AI_DIR / "model_config.json"
 
 
 # =====================================================
-# LOAD CONFIGURATION
+# CONFIGURATION
 # =====================================================
 
 with open(CLASS_NAMES_PATH, "r", encoding="utf-8") as file:
@@ -32,15 +32,14 @@ with open(MODEL_CONFIG_PATH, "r", encoding="utf-8") as file:
 
 IMAGE_SIZE = tuple(MODEL_CONFIG["input_size"])
 
-CONFIDENCE_THRESHOLD = float(
-    MODEL_CONFIG["confidence_threshold"]
-)
+# Final operating threshold
+CONFIDENCE_THRESHOLD = 0.80
 
 UNSUPPORTED_INDEX = CLASS_NAMES.index("Unsupported")
 
 
 # =====================================================
-# INITIALIZE TFLITE MODEL
+# LOAD TFLITE MODEL
 # =====================================================
 
 if not MODEL_PATH.exists():
@@ -61,33 +60,50 @@ input_index = input_details[0]["index"]
 output_index = output_details[0]["index"]
 
 print("TRASH-In AI CLASSIFIER INITIALIZED")
-print("---------------------------------")
-print("Model:", MODEL_PATH.name)
-print("Classes:", len(CLASS_NAMES))
-print("Input shape:", input_details[0]["shape"])
-print("Input type:", input_details[0]["dtype"])
 
 
 # =====================================================
 # IMAGE PREPROCESSING
+# Accepts:
+# 1. NumPy camera frame
+# 2. Image file path (for independent testing)
 # =====================================================
 
-def preprocess_image(image_path):
+def preprocess_image(image_source):
 
-    with Image.open(image_path) as image:
-
-        image = image.convert("RGB")
+    if isinstance(image_source, np.ndarray):
 
         image_array = np.asarray(
-            image,
+            image_source,
             dtype=np.float32
         )
+
+        if (
+            image_array.ndim != 3
+            or image_array.shape[2] < 3
+        ):
+            raise ValueError(
+                "Invalid camera image format."
+            )
+
+        image_array = image_array[:, :, :3]
+
+    else:
+
+        with Image.open(image_source) as image:
+
+            image = image.convert("RGB")
+
+            image_array = np.asarray(
+                image,
+                dtype=np.float32
+            )
 
     original_height, original_width, _ = image_array.shape
 
     target_height, target_width = IMAGE_SIZE
 
-    # TensorFlow-style half-pixel coordinates.
+    # TensorFlow-compatible bilinear resizing.
 
     y = (
         (np.arange(target_height, dtype=np.float32) + 0.5)
@@ -111,8 +127,6 @@ def preprocess_image(image_path):
     y_weight = (y - y0)[:, None, None]
     x_weight = (x - x0)[None, :, None]
 
-    # Bilinear interpolation.
-
     top_left = image_array[y0[:, None], x0[None, :]]
     top_right = image_array[y0[:, None], x1[None, :]]
 
@@ -134,7 +148,7 @@ def preprocess_image(image_path):
         + bottom * y_weight
     )
 
-    # MobileNetV2 normalization: [-1, 1].
+    # MobileNetV2 normalization.
 
     resized = (resized / 127.5) - 1.0
 
@@ -147,9 +161,9 @@ def preprocess_image(image_path):
 # CLASSIFICATION
 # =====================================================
 
-def classify_image(image_path):
+def classify_image(image_source):
 
-    image_array = preprocess_image(image_path)
+    image_array = preprocess_image(image_source)
 
     interpreter.set_tensor(
         input_index,
@@ -166,17 +180,11 @@ def classify_image(image_path):
 
     predicted_class = CLASS_NAMES[predicted_index]
 
-    confidence = float(
-        predictions[predicted_index]
-    )
-
-    # Reject predictions classified as Unsupported.
+    confidence = float(predictions[predicted_index])
 
     if predicted_index == UNSUPPORTED_INDEX:
 
         decision = "UNSUPPORTED"
-
-    # Low-confidence predictions must not trigger sorting.
 
     elif confidence < CONFIDENCE_THRESHOLD:
 
@@ -204,28 +212,26 @@ def classify_image(image_path):
 
 
 # =====================================================
-# TESTING
+# INDEPENDENT FILE TESTING
 # =====================================================
 
 if __name__ == "__main__":
 
     print("\nTRASH-In AI CLASSIFIER TEST")
-    print("---------------------------------")
 
     image_path = input(
-        "Enter the path of a test image: "
+        "Enter test image path: "
     ).strip().strip('"')
 
     if not Path(image_path).exists():
 
-        print("ERROR: Image file does not exist.")
+        print("ERROR: Image does not exist.")
 
     else:
 
         result = classify_image(image_path)
 
         print("\nCLASSIFICATION RESULT")
-        print("---------------------------------")
 
         print(
             "Predicted Class:",
@@ -234,7 +240,8 @@ if __name__ == "__main__":
 
         print(
             "Confidence:",
-            f'{result["confidence_percentage"]}%'
+            result["confidence_percentage"],
+            "%"
         )
 
         print(
@@ -244,10 +251,10 @@ if __name__ == "__main__":
 
         print("\nCLASS PROBABILITIES")
 
-        for class_name, probability in (
+        for name, probability in (
             result["class_probabilities"].items()
         ):
 
             print(
-                f"{class_name}: {probability * 100:.2f}%"
+                f"{name}: {probability * 100:.2f}%"
             )
